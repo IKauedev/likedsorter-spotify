@@ -25,6 +25,9 @@ type Local struct {
 func NewLocal(roots []string) (*Local, error) {
 	for _, r := range roots {
 		fi, err := os.Stat(r)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("a pasta %s não existe; em --dir informe a pasta onde estão suas músicas, ou tire o --dir para usar só as fontes online", r)
+		}
 		if err != nil {
 			return nil, err
 		}

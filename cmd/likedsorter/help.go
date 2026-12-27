@@ -410,7 +410,7 @@ termos e o direito autoral. Por isso as fontes são só as que autorizam o downl
 
 Artistas de grandes gravadoras quase nunca estão no archive nem no jamendo. Para eles, compre a
 música (Bandcamp, Qobuz, iTunes...) e use a fonte local: o programa acha suas curtidas na pasta,
-organiza e monta os ZIPs:
+organiza e monta os ZIPs (troque D:\Musicas pela sua pasta):
 
   likedsorter download liked --dir "D:\Musicas" --zip-by=album
   likedsorter download liked --dir "D:\Musicas" --filter-artist djavan --album luz

@@ -463,7 +463,7 @@ func downloadLiked(ctx context.Context, args []string, out io.Writer, ui func(io
 		})
 	}
 	if len(tracks) == 0 {
-		return nil, errors.New("nenhuma curtida corresponde aos filtros")
+		return nil, errors.New("nenhuma curtida corresponde aos filtros; confira --filter-artist, --filter-genre, --since e --album")
 	}
 	return zipLiked(ctx, ps, tracks, l.Infos, group, *missingOut, d, u, out)
 }

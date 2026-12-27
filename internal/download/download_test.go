@@ -422,8 +422,8 @@ func TestLocalReadsTagsAndFallsBackToPath(t *testing.T) {
 	if full, _ := l.Album(ctx, "Vários/Coletânea"); len(full.Tracks) != 2 {
 		t.Error("ArtistAlbums não pode alterar o índice")
 	}
-	if _, err := NewLocal([]string{filepath.Join(root, "nao-existe")}); err == nil {
-		t.Error("pasta inexistente deveria falhar")
+	if _, err := NewLocal([]string{filepath.Join(root, "nao-existe")}); err == nil || !strings.Contains(err.Error(), "não existe") || !strings.Contains(err.Error(), "--dir") {
+		t.Errorf("pasta inexistente: %v", err)
 	}
 }
 

@@ -85,7 +85,7 @@ func UpdateEnvFile(path string, values map[string]string) error {
 			out = append(out, k+"="+v)
 		}
 	}
-	for _, k := range []string{EnvClientID, EnvRedirectURI, EnvLastFMKey, EnvDiscogs, EnvAIProvider, EnvAIKey, EnvAIModel, EnvAIBaseURL, EnvContact} {
+	for _, k := range []string{EnvClientID, EnvRedirectURI, EnvLastFMKey, EnvDiscogs, EnvJamendo, EnvAIProvider, EnvAIKey, EnvAIModel, EnvAIBaseURL, EnvContact} {
 		if v, mine := values[k]; mine && v != "" && !done[k] {
 			out = append(out, k+"="+v)
 		}

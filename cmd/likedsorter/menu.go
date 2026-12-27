@@ -208,6 +208,7 @@ func (m *menu) header() {
 		"8) Backup / restaurar",
 		"9) Configurações e ferramentas (credenciais, preferências, cache, agendamento...)",
 		"a) Adicionar músicas a uma playlist",
+		"b) Baixar músicas em ZIP (licença livre ou sua coleção)",
 		"s) Credenciais do Spotify (setup)",
 		"w) Assistente de configuração",
 		"d) Diagnóstico (doctor)",
@@ -285,6 +286,8 @@ func (m *menu) dispatch(choice string) (bool, error) {
 		err = m.settings()
 	case "a":
 		err = m.addSongs()
+	case "b":
+		err = m.download()
 	case "w":
 		err = m.wizard()
 		m.pause()

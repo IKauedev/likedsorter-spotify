@@ -38,6 +38,9 @@ var (
 		{config.EnvDiscogs, "Discogs token", false, false, "https://www.discogs.com/settings/developers"},
 		{config.EnvContact, "Contato (MusicBrainz)", false, true, "seu e-mail ou URL, enviado no User-Agent"},
 	}
+	downloadFields = []envField{
+		{config.EnvJamendo, "Jamendo client_id", false, false, "gratuito em https://devportal.jamendo.com"},
+	}
 	aiFields = []envField{
 		{config.EnvAIProvider, "Provedor de IA", false, true, "anthropic, openai ou ollama (local, sem enviar nada para fora)"},
 		{config.EnvAIKey, "Chave de API da IA", false, false, "não é necessária no ollama"},
@@ -53,6 +56,7 @@ func (m *menu) settings() error {
 		k, err := m.choose(m.paint("1", "Configurações e ferramentas"), []option{
 			{"cred", "Credenciais", "trocar Client ID e Redirect URI"},
 			{"sources", "Fontes de gênero", "Last.fm, Discogs, contato do MusicBrainz"},
+			{"download", "Fontes de download", "Jamendo (o Internet Archive não precisa de chave)"},
 			{"ai", "Inteligência artificial", "provedor, chave e modelo (ai classify / ai rules)"},
 			{"prefs", "Preferências", "padrões: estratégia, tamanho mínimo, divisão, visibilidade..."},
 			{"show", "Ver tudo", "configuração efetiva e credenciais salvas"},
@@ -73,6 +77,8 @@ func (m *menu) settings() error {
 			err = m.editEnv("Credenciais do Spotify", credFields)
 		case "sources":
 			err = m.editEnv("Fontes de gênero", sourceFields)
+		case "download":
+			err = m.editEnv("Fontes de download", downloadFields)
 		case "ai":
 			err = m.editEnv("Inteligência artificial", aiFields)
 		case "prefs":

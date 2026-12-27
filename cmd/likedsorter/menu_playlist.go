@@ -44,7 +44,15 @@ func (m *menu) addSongs() error {
 	if err != nil {
 		return err
 	}
-	ui := playlistUI{
+	if err := addToPlaylist(m.ctx, sess.Client, addOptions{To: to, Create: create, Pick: pick, Items: items}, m.ui(), m.out); err != nil {
+		fmt.Fprintln(m.out, m.paint("31", "erro: "+err.Error()))
+	}
+	m.pause()
+	return nil
+}
+
+func (m *menu) ui() playlistUI {
+	return playlistUI{
 		confirm: func(q string) (bool, error) { return m.confirm(q, false) },
 		choose: func(prompt string, labels []string) (int, error) {
 			fmt.Fprintln(m.out, prompt)
@@ -63,9 +71,4 @@ func (m *menu) addSongs() error {
 			}
 		},
 	}
-	if err := addToPlaylist(m.ctx, sess.Client, addOptions{To: to, Create: create, Pick: pick, Items: items}, ui, m.out); err != nil {
-		fmt.Fprintln(m.out, m.paint("31", "erro: "+err.Error()))
-	}
-	m.pause()
-	return nil
 }

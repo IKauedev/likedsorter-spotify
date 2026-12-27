@@ -7,6 +7,7 @@ CLI em Go que lê suas músicas curtidas (**Liked Songs**) no Spotify, agrupa po
 - [Credenciais (segredos)](#credenciais-segredos)
 - [Primeiros passos (assistente)](#primeiros-passos)
 - [Adicionar músicas a uma playlist](#adicionar-músicas-a-uma-playlist)
+- [Baixar músicas em ZIP](#baixar-músicas-em-zip)
 - [Regras próprias e gêneros personalizados](#regras-próprias-e-gêneros-personalizados)
 - [Modo automático e agendamento](#modo-automático-e-agendamento)
 - [Inteligência artificial (opcional)](#inteligência-artificial-opcional)
@@ -24,7 +25,7 @@ CLI em Go que lê suas músicas curtidas (**Liked Songs**) no Spotify, agrupa po
 - [Spotify Web API: situação atual](#spotify-web-api-situação-atual)
 - [Desenvolvimento](#desenvolvimento)
 
-> Toda esta documentação também está **dentro do executável**: `likedsorter help` e `likedsorter help <tópico>` (`instalar`, `segredos`, `comecar`, `comandos`, `playlists`, `estrategias`, `regras`, `automatico`, `config`, `arquivos`, `seguranca`, `problemas`, `tudo`).
+> Toda esta documentação também está **dentro do executável**: `likedsorter help` e `likedsorter help <tópico>` (`instalar`, `segredos`, `comecar`, `comandos`, `playlists`, `baixar`, `estrategias`, `regras`, `automatico`, `config`, `arquivos`, `seguranca`, `problemas`, `tudo`).
 
 ## O que o app faz
 
@@ -34,9 +35,10 @@ CLI em Go que lê suas músicas curtidas (**Liked Songs**) no Spotify, agrupa po
 4. **Planeja** (`plan`, somente leitura): mostra quais playlists seriam criadas/atualizadas, em tabela, JSON, CSV ou Markdown.
 5. **Aplica** (`apply`): cria as playlists e adiciona as faixas, com confirmação, backup automático e sem nunca apagar playlists.
 6. **Adiciona músicas** (por link, ID ou busca) às suas playlists, sem duplicar.
-7. **Regras próprias** (`--by=rules`) e **gêneros personalizados** por artista.
-8. **Modo automático** (`auto`) e **agendamento** no Windows/cron para manter tudo em dia.
-9. Extras: **assistente de primeiro uso** (`start`), **diagnóstico** (`doctor`), **autoatualização** (`update`), **autocompletar**, estatísticas, duplicadas por ISRC, export/restore de snapshots, configuração em camadas, menu interativo.
+7. **Baixa em ZIP** (`download`), por álbum, artista, gênero ou década, o que tem licença livre ou já é seu.
+8. **Regras próprias** (`--by=rules`) e **gêneros personalizados** por artista.
+9. **Modo automático** (`auto`) e **agendamento** no Windows/cron para manter tudo em dia.
+10. Extras: **assistente de primeiro uso** (`start`), **diagnóstico** (`doctor`), **autoatualização** (`update`), **autocompletar**, estatísticas, duplicadas por ISRC, export/restore de snapshots, configuração em camadas, menu interativo.
 
 Dois modos de uso: **menu interativo** (`likedsorter` sem argumentos num terminal) ou **comandos diretos** (ideais para scripts).
 
@@ -100,6 +102,7 @@ O `setup` grava o `.env` no diretório de config com permissão restrita ao seu 
 | `LASTFM_API_KEY` | não | fonte extra de gêneros (uso **não comercial**; atribua dados ao [Last.fm](https://www.last.fm)) |
 | `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` | não | IA opcional (`likedsorter ai setup`; veja a seção de IA) |
 | `DISCOGS_TOKEN` | não | fonte de gêneros Discogs ([token pessoal](https://www.discogs.com/settings/developers)); o Deezer não precisa de chave |
+| `JAMENDO_CLIENT_ID` | não | fonte de download Jamendo ([gratuito](https://devportal.jamendo.com)); o Internet Archive não precisa de chave |
 | `LIKEDSORTER_CONTACT` | não | e-mail/URL enviado ao MusicBrainz no `User-Agent` (exigência deles) |
 
 Precedência: variáveis de ambiente > `./.env` > `.env` do diretório de config. **Nunca versione** `.env` nem `token.json` (o `.gitignore` já os cobre).
@@ -141,6 +144,7 @@ Flags globais (em qualquer posição): `--config ARQUIVO`, `--log-level debug|in
 | `playlist list [--json]` | suas playlists | não |
 | `playlist search "texto"` | busca faixas (até 10) | não |
 | `playlist add --to NOME MÚSICA...` | adiciona músicas à **sua** playlist | **sim** (com confirmação) |
+| `download search\|album\|artist\|liked` | baixa músicas em ZIP das fontes que permitem | não |
 | `genre list\|set\|unset\|missing` | gêneros personalizados por artista | não |
 | `ai setup\|test\|classify\|rules\|genres` | IA propõe gêneros e regras (você revisa) | só `classify`/`rules` enviam metadados à IA escolhida |
 | `top tracks\|artists [--to-playlist]` | o que você mais ouve (ranking do Spotify) | só com `--to-playlist` |
@@ -261,6 +265,41 @@ Cada **MÚSICA** pode ser um link, um URI, um ID ou um **texto de busca** (usa o
 - Só **acrescenta** ao final: nunca remove nem reordena. Músicas que já estão na playlist (ou repetidas na sua lista) são puladas, então repetir o comando é seguro.
 - Mostra o que vai entrar e pede confirmação (`--yes` pula). `--create` cria a playlist se o nome não existir (privada; `--public` para pública).
 - Diferente do `apply`, funciona em **qualquer** playlist sua, não só nas gerenciadas, porque é você quem pede cada música.
+
+## Baixar músicas em ZIP
+
+```powershell
+likedsorter download search "ambient"                         # álbuns que podem ser baixados
+likedsorter download album archive:20k184                     # referência, link ou nome (--pick escolhe)
+likedsorter download artist "Complex Routine" --zip-by=album  # um ZIP por álbum
+likedsorter download liked --zip-by=album                     # suas curtidas que as fontes têm
+likedsorter download liked --dir "D:\Musicas" --zip-by=album  # idem, procurando antes na sua coleção
+```
+
+**O Spotify não entrega o áudio pela API**, e extrair músicas de lá ou do YouTube viola os termos desses serviços e o direito autoral. Por isso o app só usa fontes que autorizam o download:
+
+| Fonte (`--from`) | O que tem | Configuração |
+|---|---|---|
+| `archive` | Internet Archive: selos com licença Creative Commons | nenhuma |
+| `jamendo` | artistas independentes; só faixas que o artista liberou | `likedsorter setup --jamendo-client-id ID` ([gratuito](https://devportal.jamendo.com)) |
+| `local` | **sua** coleção: músicas compradas, CDs convertidos | `--dir PASTA` |
+
+Artistas de grandes gravadoras quase nunca estão nas duas primeiras. Para eles o caminho é a fonte `local`: o app encontra suas curtidas na pasta (pelas tags ou por `Artista/Álbum/01 - Título.mp3`), organiza e monta os ZIPs.
+
+| Flag | Efeito |
+|---|---|
+| `--zip-by` | `liked`: `all` (padrão), `album`, `artist`, `genre`, `macro-genre`, `decade`, `year` · `artist`: `all`, `album` |
+| `--filter-artist` · `--filter-genre` · `--since` · `--album` | escolhem quais curtidas entram (`liked`) |
+| `--format mp3\|flac\|ogg` | formato preferido; se não houver, usa o que existir |
+| `--out` | pasta de destino, ou o nome do `.zip` quando é um só |
+| `--force` | sobrescreve um ZIP existente (sem isso, recusa) |
+| `--missing-out ARQUIVO` | grava a lista das curtidas que nenhuma fonte tem (`liked`) |
+| `--yes` · `--json` | não pergunta · resultado em JSON |
+
+- Cada ZIP tem `Artista/Álbum (Ano)/01 - Título.mp3` e um `LICENCAS.txt` com autor, licença e origem. Licenças Creative Commons exigem citar o autor, e algumas proíbem uso comercial.
+- Uma curtida só casa com um arquivo se artista e título forem iguais e a duração diferir no máximo 10 s (quando conhecida), para não trazer versão ao vivo ou remix no lugar.
+- Uma faixa que falha é listada e não impede as demais. O ZIP só aparece na pasta quando está completo.
+- `search`, `album` e `artist` funcionam sem conta no Spotify. Pelo menu, use a opção `b`.
 
 ## Regras próprias e gêneros personalizados
 
@@ -394,7 +433,7 @@ Para playlists grandes demais, `--split-over 300` divide por década (ou `--spli
 
 ## Saída JSON, cores e simulação
 
-- `--json` está disponível em: `version`, `auth status`, `sync`, `groups`, `plan`, `stats`, `apply`, `restore`, `dedupe`, `doctor`, `config show`, `setup --show`, `install`, `update`, `genre list/missing`, `rules check`, `suggest`, `playlist list/search/add` e `schedule status`. O texto de progresso vai para **stderr** e só o JSON sai em stdout, então `likedsorter apply --yes --json | ConvertFrom-Json` funciona.
+- `--json` está disponível em: `version`, `auth status`, `sync`, `groups`, `plan`, `stats`, `apply`, `restore`, `dedupe`, `doctor`, `config show`, `setup --show`, `install`, `update`, `genre list/missing`, `rules check`, `suggest`, `playlist list/search/add`, `download` e `schedule status`. O texto de progresso vai para **stderr** e só o JSON sai em stdout, então `likedsorter apply --yes --json | ConvertFrom-Json` funciona.
 - Cores: automáticas em terminais compatíveis (`doctor`, menu); `NO_COLOR=1` desliga.
 - Progresso: `sync` mostra barra `[####----] 42% (840/2000)` quando stderr é um terminal.
 - Simulação: `apply --dry-run` mostra o plano e sai sem confirmar nem escrever (o `plan` continua sendo o dry-run completo, com mais formatos).
@@ -464,7 +503,7 @@ Pelo menu (`likedsorter` -> **9) Configurações e ferramentas**) ou por comando
 |---|---|---|
 | Trocar o Client ID / Redirect URI | Credenciais | `likedsorter setup --client-id NOVO_ID` (depois `auth logout` e `auth login`; o menu faz isso por você) |
 | Trocar a chave do Last.fm / Discogs / contato | Fontes de gênero | `likedsorter setup --lastfm-key CHAVE --discogs-token TOKEN --contact voce@exemplo.com` |
-| Remover uma chave opcional | Fontes de gênero (digite `-`) | `likedsorter setup --unset lastfm-key,discogs-token,contact` |
+| Remover uma chave opcional | Fontes de gênero (digite `-`) | `likedsorter setup --unset lastfm-key,discogs-token,jamendo-client-id,contact` |
 | Mudar padrões (estratégia, tamanho mínimo, divisão, playlists públicas...) | Preferências | `likedsorter config set CHAVE VALOR` |
 | Ver o que está salvo | Ver tudo | `likedsorter setup --show` e `likedsorter config show` |
 | Definir gênero de um artista | Gêneros personalizados | `likedsorter genre set "Artista" rock` |
@@ -488,6 +527,7 @@ Apagar tudo (Windows): `Remove-Item -Recurse "$env:APPDATA\likedsorter", "$env:L
 
 - `plan`, `groups`, `stats`, `dedupe` (sem `--to-playlist`), `export`, `doctor` e `playlist list/search` são somente leitura. Escrevem na conta: `apply`, `restore`, `playlist add`, `dedupe --to-playlist` (todos pedem confirmação) e `auto` (só adiciona, nunca remove).
 - **Nunca apaga playlists** (o cliente nem tem esse método). No máximo esvazia e repopula as gerenciadas, só com `--mode=recreate --allow-remove`.
+- `download` não altera nada no Spotify: só grava ZIPs no seu computador.
 - Só altera playlists **suas** com `[managed:likedsorter]` na descrição (ou criadas pela ferramenta e registradas em `state.json`). O casamento grupo → playlist é pelo **nome**: renomear uma gerenciada a torna "órfã" (nunca é alterada) e uma nova seria criada. Playlists com o mesmo nome sem marcador não são tocadas (aviso no plano).
 - **Backup antes de alterar:** as playlists existentes que serão modificadas são salvas em `<config>/backups/<data-hora>/snapshot.json`. Se o backup falhar, nada é alterado.
 - Escritas em lotes de 100. Em falha ambígua (5xx/rede) a playlist é relida antes de continuar, então uma escrita pela metade não duplica faixas. Erros definitivos (ex.: 403) interrompem; rode o mesmo comando para retomar.
@@ -564,14 +604,15 @@ Sem `make` (Windows): `go vet ./...`, `go test ./...`, `golangci-lint run ./...`
 
 **CI** (`.github/workflows/ci.yml`): `gofmt`, `go mod tidy`, `go vet`, `golangci-lint`; testes com `-race` em Linux, macOS e Windows; cobertura mínima de 70%; build multiplataforma (linux/mac amd64+arm64, windows amd64) publicado como artefato. Dependabot atualiza módulos e Actions mensalmente.
 
-Estrutura: `cmd/likedsorter` (CLI, menu, assistente, help, install, setup, doctor, playlist, auto/schedule, update, completion) · `internal/{auth,spotify,library,enrich,grouping,filter,planner,executor,report,backup,state,cache,config,fsutil,update}`.
+Estrutura: `cmd/likedsorter` (CLI, menu, assistente, help, install, setup, doctor, playlist, auto/schedule, update, completion) · `internal/{auth,spotify,library,enrich,grouping,filter,planner,executor,report,download,backup,state,cache,config,fsutil,update}`.
 
 Não implementado (por decisão ou limitação da API do Spotify):
 
 - TUI com bubbletea (o fluxo `plan` → ajustar flags/regras → `apply` cobre a revisão dos grupos).
 - Remover duplicadas das curtidas (só há a cópia para uma playlist de revisão): exige escopo e endpoint de escrita na biblioteca que a ferramenta não usa.
 - Humor/BPM/energia: o Spotify descontinuou as audio features.
-- Outros serviços de música; pacote `.msi`, manifest winget (exige PR ao repositório da Microsoft) e assinatura de código.
+- Baixar áudio do Spotify, YouTube e similares (os termos deles não permitem).
+- Outros serviços de streaming; pacote `.msi`, manifest winget (exige PR ao repositório da Microsoft) e assinatura de código.
 
 ## Licença
 

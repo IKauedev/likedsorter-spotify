@@ -26,10 +26,11 @@ func runSetup(args []string, in io.Reader, out io.Writer) error {
 	aiModel := fl.String("ai-model", "", "modelo de IA (padrão depende do provedor)")
 	aiBase := fl.String("ai-base-url", "", "URL base da API de IA (ex.: http://localhost:11434/v1 para Ollama)")
 	discogs := fl.String("discogs-token", "", "token pessoal do Discogs (opcional)")
+	jamendo := fl.String("jamendo-client-id", "", "client_id do Jamendo para download (opcional)")
 	contact := fl.String("contact", "", "e-mail/URL de contato para o MusicBrainz (opcional)")
 	show := fl.Bool("show", false, "só mostra o que está configurado (sem revelar chaves)")
 	asJSON := fl.Bool("json", false, "com --show: saída em JSON")
-	unset := fl.String("unset", "", "remove valores salvos (separe por vírgula): lastfm-key, discogs-token, contact, redirect-uri, ai-provider, ai-key, ai-model, ai-base-url")
+	unset := fl.String("unset", "", "remove valores salvos (separe por vírgula): lastfm-key, discogs-token, jamendo-client-id, contact, redirect-uri, ai-provider, ai-key, ai-model, ai-base-url")
 	if err := fl.Parse(args); err != nil {
 		return err
 	}
@@ -48,7 +49,7 @@ func runSetup(args []string, in io.Reader, out io.Writer) error {
 	}
 	given := map[string]string{
 		config.EnvClientID: *clientID, config.EnvRedirectURI: *redirect,
-		config.EnvLastFMKey: *lastfm, config.EnvContact: *contact, config.EnvDiscogs: *discogs,
+		config.EnvLastFMKey: *lastfm, config.EnvContact: *contact, config.EnvDiscogs: *discogs, config.EnvJamendo: *jamendo,
 		config.EnvAIProvider: *aiProvider, config.EnvAIKey: *aiKey, config.EnvAIModel: *aiModel, config.EnvAIBaseURL: *aiBase,
 	}
 	anyFlag := false
@@ -106,7 +107,7 @@ func setupShow(path string, out io.Writer, asJSON bool) error {
 		_, statErr := os.Stat(path)
 		return writeJSON(out, map[string]any{"file": path, "exists": statErr == nil, "values": map[string]string{
 			config.EnvClientID: m(config.EnvClientID), config.EnvRedirectURI: cur[config.EnvRedirectURI],
-			config.EnvLastFMKey: m(config.EnvLastFMKey), config.EnvDiscogs: m(config.EnvDiscogs), config.EnvContact: m(config.EnvContact)}})
+			config.EnvLastFMKey: m(config.EnvLastFMKey), config.EnvDiscogs: m(config.EnvDiscogs), config.EnvJamendo: m(config.EnvJamendo), config.EnvContact: m(config.EnvContact)}})
 	}
 	fmt.Fprintf(out, "Arquivo: %s\n", path)
 	if _, err := os.Stat(path); err != nil {
@@ -130,6 +131,7 @@ func setupShow(path string, out io.Writer, asJSON bool) error {
 	fmt.Fprintf(out, "SPOTIFY_REDIRECT_URI %s\n", redir)
 	fmt.Fprintf(out, "LASTFM_API_KEY       %s\n", mask(cur[config.EnvLastFMKey]))
 	fmt.Fprintf(out, "DISCOGS_TOKEN        %s\n", mask(cur[config.EnvDiscogs]))
+	fmt.Fprintf(out, "JAMENDO_CLIENT_ID    %s\n", mask(cur[config.EnvJamendo]))
 	fmt.Fprintf(out, "AI_PROVIDER          %s\n", orUnset(cur[config.EnvAIProvider]))
 	fmt.Fprintf(out, "AI_API_KEY           %s\n", mask(cur[config.EnvAIKey]))
 	fmt.Fprintf(out, "AI_MODEL             %s\n", orUnset(cur[config.EnvAIModel]))
@@ -218,7 +220,7 @@ func saveSetup(path string, v map[string]string, out io.Writer) error {
 // unsetCredentials remove valores opcionais do .env. O Client ID não pode ser removido (só trocado).
 func unsetCredentials(path, list string, out io.Writer) error {
 	names := map[string]string{
-		"lastfm-key": config.EnvLastFMKey, "discogs-token": config.EnvDiscogs,
+		"lastfm-key": config.EnvLastFMKey, "discogs-token": config.EnvDiscogs, "jamendo-client-id": config.EnvJamendo,
 		"contact": config.EnvContact, "redirect-uri": config.EnvRedirectURI,
 		"ai-provider": config.EnvAIProvider, "ai-key": config.EnvAIKey, "ai-model": config.EnvAIModel, "ai-base-url": config.EnvAIBaseURL,
 	}
@@ -227,7 +229,7 @@ func unsetCredentials(path, list string, out io.Writer) error {
 		n = strings.TrimSpace(n)
 		env, ok := names[n]
 		if !ok {
-			return fmt.Errorf("--unset: %q não pode ser removido (use: lastfm-key, discogs-token, contact, redirect-uri, ai-provider, ai-key, ai-model, ai-base-url; o Client ID só pode ser trocado)", n)
+			return fmt.Errorf("--unset: %q não pode ser removido (use: lastfm-key, discogs-token, jamendo-client-id, contact, redirect-uri, ai-provider, ai-key, ai-model, ai-base-url; o Client ID só pode ser trocado)", n)
 		}
 		vals[env] = ""
 	}

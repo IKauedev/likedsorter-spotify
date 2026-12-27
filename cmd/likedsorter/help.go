@@ -19,6 +19,7 @@ var helpTopics = []helpTopic{
 	{[]string{"comecar", "inicio", "start"}, "Primeiros passos (do zero à primeira playlist)", helpStart},
 	{[]string{"comandos", "commands"}, "Todos os comandos e flags", helpCommands},
 	{[]string{"playlists", "playlist", "adicionar"}, "Adicionar músicas às suas playlists", helpPlaylists},
+	{[]string{"baixar", "download", "zip"}, "Baixar músicas em ZIP (por álbum, artista, gênero...)", helpDownload},
 	{[]string{"estrategias", "agrupar", "grouping"}, "Estratégias de agrupamento", helpStrategies},
 	{[]string{"ia", "ai", "inteligencia"}, "Inteligência artificial (Claude, OpenAI, Ollama)", helpAI},
 	{[]string{"frequencia", "ouvidas", "listening", "historico"}, "Playlists por frequência de reprodução", helpListening},
@@ -177,6 +178,7 @@ Variáveis:
   AI_PROVIDER / AI_API_KEY / AI_MODEL / AI_BASE_URL   opcionais; IA (help ia). Gere com: likedsorter ai setup
   DISCOGS_TOKEN          opcional; fonte de gêneros Discogs (token pessoal, discogs.com/settings/developers)
                          (a fonte "deezer" não precisa de chave)
+  JAMENDO_CLIENT_ID      opcional; fonte de download Jamendo (gratuito em devportal.jamendo.com; help baixar)
   LIKEDSORTER_CONTACT    opcional; e-mail/URL enviado ao MusicBrainz no User-Agent
 
 Cuidados: nunca compartilhe nem versione o .env nem o token.json. O token expira e é
@@ -212,6 +214,9 @@ const helpCommands = `Comandos
   playlist search "texto"     busca faixas
   playlist add --to NOME [--create] [--public] [--pick] [--yes] [--from-file F] MÚSICA...
                               adiciona músicas à SUA playlist             (help playlists)
+  download search|album|artist|liked  baixa em ZIP o que permite download   (help baixar)
+      --from archive,jamendo,local   --dir PASTA   --format mp3|flac|ogg   --out DESTINO
+      --zip-by all|album|artist|genre|macro-genre|decade|year   --force   --yes
   ai setup|test|classify|rules        IA propõe gêneros e regras; você revisa (help ia)
   top tracks|artists [--range R] [--to-playlist NOME]   o que você mais ouve (help frequencia)
   history sync|stats|import           histórico local de reproduções       (help frequencia)
@@ -265,7 +270,7 @@ Filtros (groups, plan, apply, stats):
 
 Saída para scripts: --json (em version, auth status, sync, groups, plan, stats, apply, restore,
 dedupe, doctor, config show, setup --show, install, update, genre, rules check, suggest,
-playlist list/search/add, schedule status). Com --json o texto de progresso vai para stderr e
+playlist list/search/add, download, schedule status). Com --json o texto de progresso vai para stderr e
 só o JSON sai em stdout. Cores: automáticas em terminal; NO_COLOR desliga.
 Simulação: "apply --dry-run" mostra o plano e sai sem pedir confirmação nem escrever.
 
@@ -313,7 +318,7 @@ Credenciais (Client ID, Last.fm, Discogs, contato) ficam no .env e mudam com "se
   likedsorter setup                          pergunta tudo (Enter mantém o valor atual)
   likedsorter setup --client-id NOVO_ID      troca o Client ID (depois: auth logout && auth login)
   likedsorter setup --lastfm-key CHAVE       troca/define a chave do Last.fm
-  likedsorter setup --unset lastfm-key,discogs-token,contact,redirect-uri   remove valores
+  likedsorter setup --unset lastfm-key,discogs-token,jamendo-client-id,contact,redirect-uri   remove valores
   likedsorter setup --show                   o que está salvo (mascarado)
 No menu: opção 9 (Configurações e ferramentas) -> Credenciais / Fontes de gênero / Preferências.
 
@@ -355,6 +360,7 @@ const helpSafety = `Garantias de segurança
   - plan, groups, stats, dedupe e export são somente leitura.
   - Só "apply", "restore", "playlist add", "dedupe --to-playlist" e "auto" escrevem na sua conta.
     Todos pedem confirmação (--yes pula), exceto "auto", que só ADICIONA (nunca remove).
+  - "download" não altera nada no Spotify: só grava ZIPs no seu computador e não sobrescreve sem --force.
   - "playlist add" só acrescenta músicas a playlists suas ou colaborativas; pula as repetidas.
   - Nunca apaga playlists. Faixas só são removidas com --allow-remove.
   - Só mexe em playlists SUAS marcadas com [managed:likedsorter] na descrição.
@@ -381,6 +387,44 @@ const helpTroubleshooting = `Solução de problemas
   detalhes de uma execução             adicione -v (ex.: likedsorter sync -v)
   não sei o que está errado            rode "likedsorter doctor"
   busca/playlist add: 403 de escopo    rode "likedsorter auth login" de novo
+`
+
+const helpDownload = `Baixar músicas em ZIP
+
+  likedsorter download search "ambient"                      procura álbuns que podem ser baixados
+  likedsorter download album archive:20k184                  baixa um álbum (referência, link ou nome)
+  likedsorter download album "infinite space" --pick         escolhe entre os resultados
+  likedsorter download artist "Complex Routine" --zip-by=album
+  likedsorter download liked --zip-by=album                  suas curtidas, um ZIP por álbum
+
+O Spotify NÃO entrega o áudio das músicas pela API, e extrair de lá ou do YouTube viola os
+termos e o direito autoral. Por isso as fontes são só as que autorizam o download:
+
+  archive   Internet Archive: selos com licença Creative Commons. Não precisa de chave.
+  jamendo   artistas independentes que liberaram o download. client_id gratuito em
+            https://devportal.jamendo.com, depois: likedsorter setup --jamendo-client-id ID
+  local     a SUA coleção (músicas compradas, CDs convertidos). Exige --dir PASTA.
+
+Artistas de grandes gravadoras quase nunca estão no archive nem no jamendo. Para eles, compre a
+música (Bandcamp, Qobuz, iTunes...) e use a fonte local: o programa acha suas curtidas na pasta,
+organiza e monta os ZIPs:
+
+  likedsorter download liked --dir "D:\Musicas" --zip-by=album
+  likedsorter download liked --dir "D:\Musicas" --filter-artist djavan --album luz
+  likedsorter download liked --dir "D:\Musicas" --missing-out faltam.txt
+
+Opções:
+  --from LISTA       fontes em ordem de prioridade (padrão: todas as configuradas)
+  --zip-by MODO      liked: all, album, artist, genre, macro-genre, decade, year · artist: all, album
+  --format F         mp3 (padrão), flac ou ogg; sem o formato pedido, usa o que existir
+  --out DESTINO      pasta, ou nome do arquivo .zip quando é um só (padrão: pasta atual)
+  --force            sobrescreve um ZIP que já existe
+  --filter-artist, --filter-genre, --since, --album   escolhem quais curtidas (só liked)
+  --missing-out ARQ  grava a lista das curtidas que nenhuma fonte tem (só liked)
+  --limit N          álbuns por fonte (search, artist)      --yes    não pede confirmação
+
+Dentro do ZIP: Artista/Álbum (Ano)/01 - Título.mp3 e LICENCAS.txt, com autor, licença e origem.
+"download album" e "download artist" funcionam sem conta no Spotify. No menu: opção "b".
 `
 
 const helpPlaylists = `Adicionar músicas às suas playlists

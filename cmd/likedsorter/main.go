@@ -30,7 +30,7 @@ Primeira vez:  install  →  setup  →  auth login        (veja "likedsorter he
 Fluxo típico:  auth login  →  sync  →  plan  →  apply
 
 Ajuda detalhada: likedsorter help <tópico>
-  instalar · segredos · comecar · comandos · playlists · estrategias · regras · automatico · config · arquivos · seguranca · problemas · tudo
+  instalar · segredos · comecar · comandos · playlists · baixar · estrategias · regras · automatico · config · arquivos · seguranca · problemas · tudo
 
 Dois modos: comandos diretos (abaixo) ou o menu interativo (rode "likedsorter"
 sem argumentos num terminal, ou "likedsorter menu").
@@ -50,6 +50,7 @@ Comandos:
   apply  --by=macro-genre         CRIA/ATUALIZA playlists (pede confirmação; nada é apagado)
   dedupe [--to-playlist NOME]     lista curtidas duplicadas por ISRC; opcionalmente copia as antigas p/ uma playlist
   playlist list|add|search        adiciona músicas (link, ID ou busca) às SUAS playlists
+  download search|album|artist|liked   baixa músicas de licença livre (ou da sua coleção) em ZIP
   genre list|set|unset|missing    gêneros personalizados por artista
   rules init|path|check           suas regras para --by=rules
   cache path|info|clear           ver ou limpar o cache de curtidas/artistas
@@ -154,6 +155,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return runDoctor(ctx, args[1:], out)
 	case "playlist":
 		return runPlaylist(ctx, args[1:], out)
+	case "download":
+		return runDownload(ctx, args[1:], out)
 	case "ai":
 		return runAI(ctx, args[1:], out)
 	case "history":

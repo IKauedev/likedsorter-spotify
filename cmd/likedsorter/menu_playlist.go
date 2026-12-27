@@ -53,6 +53,7 @@ func (m *menu) addSongs() error {
 
 func (m *menu) ui() playlistUI {
 	return playlistUI{
+		ask:     func(q string) (string, error) { return m.ask(q, "") },
 		confirm: func(q string) (bool, error) { return m.confirm(q, false) },
 		choose: func(prompt string, labels []string) (int, error) {
 			fmt.Fprintln(m.out, prompt)

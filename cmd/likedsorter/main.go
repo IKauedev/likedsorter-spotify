@@ -51,6 +51,7 @@ Comandos:
   dedupe [--to-playlist NOME]     lista curtidas duplicadas por ISRC; opcionalmente copia as antigas p/ uma playlist
   playlist list|add|search        adiciona músicas (link, ID ou busca) às SUAS playlists
   download search|album|artist|liked   baixa músicas de licença livre (ou da sua coleção) em ZIP
+  download permissions            vê, libera ou revoga as permissões do download
   genre list|set|unset|missing    gêneros personalizados por artista
   rules init|path|check           suas regras para --by=rules
   cache path|info|clear           ver ou limpar o cache de curtidas/artistas

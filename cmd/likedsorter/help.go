@@ -217,6 +217,7 @@ const helpCommands = `Comandos
   download search|album|artist|liked  baixa em ZIP o que permite download   (help baixar)
       --from archive,jamendo,local   --dir PASTA   --format mp3|flac|ogg   --out DESTINO
       --zip-by all|album|artist|genre|macro-genre|decade|year   --force   --yes
+  download permissions [list|allow|revoke]    permissões salvas do download (help baixar)
   ai setup|test|classify|rules        IA propõe gêneros e regras; você revisa (help ia)
   top tracks|artists [--range R] [--to-playlist NOME]   o que você mais ouve (help frequencia)
   history sync|stats|import           histórico local de reproduções       (help frequencia)
@@ -346,6 +347,7 @@ Diretório de config (LIKEDSORTER_CONFIG_DIR muda):
     rules.yaml / rules.ai.yaml   suas regras / regras geradas por IA
     genre_overrides.yaml         gêneros que você definiu
     ai_genres.json               classificações da IA que você aceitou
+    permissions.json             o que você liberou para o download
     plays.json                   histórico local de reproduções (history sync/import)
 
 Cache (LIKEDSORTER_CACHE_DIR muda):
@@ -360,7 +362,8 @@ const helpSafety = `Garantias de segurança
   - plan, groups, stats, dedupe e export são somente leitura.
   - Só "apply", "restore", "playlist add", "dedupe --to-playlist" e "auto" escrevem na sua conta.
     Todos pedem confirmação (--yes pula), exceto "auto", que só ADICIONA (nunca remove).
-  - "download" não altera nada no Spotify: só grava ZIPs no seu computador e não sobrescreve sem --force.
+  - "download" não altera nada no Spotify: pede permissão antes de acessar sites, ler sua
+    pasta ou gravar ZIPs, e não sobrescreve sem --force.
   - "playlist add" só acrescenta músicas a playlists suas ou colaborativas; pula as repetidas.
   - Nunca apaga playlists. Faixas só são removidas com --allow-remove.
   - Só mexe em playlists SUAS marcadas com [managed:likedsorter] na descrição.
@@ -421,7 +424,14 @@ Opções:
   --force            sobrescreve um ZIP que já existe
   --filter-artist, --filter-genre, --since, --album   escolhem quais curtidas (só liked)
   --missing-out ARQ  grava a lista das curtidas que nenhuma fonte tem (só liked)
-  --limit N          álbuns por fonte (search, artist)      --yes    não pede confirmação
+  --limit N          álbuns por fonte (search, artist)      --yes    não pergunta nada
+
+Permissão: antes de acessar os sites, ler sua pasta ou gravar arquivos, o programa pergunta no
+terminal. Responda s (só desta vez), t (sempre) ou n (não). Um site ou pasta nova pergunta de novo.
+  likedsorter download permissions                           o que está liberado
+  likedsorter download permissions allow --dir "D:\Musicas" --out "D:\Zips"    libera antes
+  likedsorter download permissions revoke                    volta a perguntar
+  --yes vale como permissão só para aquele comando (scripts).
 
 Dentro do ZIP: Artista/Álbum (Ano)/01 - Título.mp3 e LICENCAS.txt, com autor, licença e origem.
 "download album" e "download artist" funcionam sem conta no Spotify. No menu: opção "b".

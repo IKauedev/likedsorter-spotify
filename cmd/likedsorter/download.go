@@ -27,6 +27,7 @@ const downloadUsage = `uso:
   likedsorter download artist "Nome" [--zip-by all|album]   baixa os álbuns de um artista
   likedsorter download liked [--zip-by all|album|artist|genre|macro-genre|decade|year] [filtros]
                                                             baixa as curtidas que as fontes têm
+  likedsorter download permissions [list|allow|revoke]      vê, libera ou revoga as permissões salvas
   Fontes (--from): archive, jamendo, local (exige --dir PASTA). Detalhes: likedsorter help baixar`
 
 const (
@@ -43,13 +44,25 @@ func (d *downloadFlags) register(fl *flag.FlagSet) {
 	fl.StringVar(&d.from, "from", "", "fontes em ordem de prioridade: local,jamendo,archive (padrão: todas as configuradas)")
 	fl.StringVar(&d.dir, "dir", "", "pasta(s) da sua coleção de música, para a fonte local (separe por vírgula)")
 	fl.StringVar(&d.format, "format", download.FormatMP3, "formato preferido: mp3 | flac | ogg (a fonte local copia o arquivo como está)")
+	fl.BoolVar(&d.yes, "yes", false, "não pedir permissão nem confirmação")
 }
 
 func (d *downloadFlags) registerZip(fl *flag.FlagSet) {
 	fl.StringVar(&d.out, "out", ".", "pasta de destino, ou o nome do arquivo .zip")
 	fl.BoolVar(&d.force, "force", false, "sobrescrever o ZIP se já existir")
-	fl.BoolVar(&d.yes, "yes", false, "não pedir confirmação")
 }
+
+func (d *downloadFlags) dirs() []string {
+	var out []string
+	for _, x := range strings.Split(d.dir, ",") {
+		if x = strings.TrimSpace(x); x != "" {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+func (d *downloadFlags) singleFile() bool { return strings.EqualFold(filepath.Ext(d.out), ".zip") }
 
 func (d *downloadFlags) providers() ([]download.Provider, error) {
 	switch d.format {
@@ -86,12 +99,7 @@ func (d *downloadFlags) providers() ([]download.Provider, error) {
 				err = fmt.Errorf("%w: crie um gratuito em https://devportal.jamendo.com e rode `likedsorter setup --jamendo-client-id ID`", err)
 			}
 		case download.SourceLocal:
-			var dirs []string
-			for _, x := range strings.Split(d.dir, ",") {
-				if x = strings.TrimSpace(x); x != "" {
-					dirs = append(dirs, x)
-				}
-			}
+			dirs := d.dirs()
 			if len(dirs) == 0 {
 				return nil, errors.New("a fonte local exige --dir PASTA (onde ficam suas músicas)")
 			}
@@ -130,6 +138,7 @@ func downloadWithUI(ctx context.Context, args []string, out io.Writer, ui func(i
 	}
 	cmds := map[string]func(context.Context, []string, io.Writer, func(io.Writer, bool) playlistUI) (any, error){
 		"search": downloadSearch, "album": downloadAlbum, "artist": downloadArtist, "liked": downloadLiked,
+		"permissions": downloadPermissions,
 	}
 	fn, ok := cmds[args[0]]
 	if !ok {
@@ -170,7 +179,7 @@ func searchAll(ctx context.Context, ps []download.Provider, text string, limit i
 	return all, nil
 }
 
-func downloadSearch(ctx context.Context, args []string, out io.Writer, _ func(io.Writer, bool) playlistUI) (any, error) {
+func downloadSearch(ctx context.Context, args []string, out io.Writer, ui func(io.Writer, bool) playlistUI) (any, error) {
 	fl := flag.NewFlagSet("download search", flag.ContinueOnError)
 	var d downloadFlags
 	d.register(fl)
@@ -185,6 +194,9 @@ func downloadSearch(ctx context.Context, args []string, out io.Writer, _ func(io
 	}
 	ps, err := d.providers()
 	if err != nil {
+		return nil, err
+	}
+	if err := d.requestAccess(ps, false, ui(out, d.yes), out); err != nil {
 		return nil, err
 	}
 	found, err := searchAll(ctx, ps, text, clampLimit(*limit), out)
@@ -238,6 +250,9 @@ func downloadAlbum(ctx context.Context, args []string, out io.Writer, ui func(io
 		return nil, err
 	}
 	u := ui(out, d.yes)
+	if err := d.requestAccess(ps, true, u, out); err != nil {
+		return nil, err
+	}
 	p := ps[0]
 	if !isRef {
 		found, err := searchAll(ctx, ps, text, 10, out)
@@ -300,6 +315,10 @@ func downloadArtist(ctx context.Context, args []string, out io.Writer, ui func(i
 	if err != nil {
 		return nil, err
 	}
+	u := ui(out, d.yes)
+	if err := d.requestAccess(ps, true, u, out); err != nil {
+		return nil, err
+	}
 	var entries []download.Entry
 	var last error
 	for _, p := range ps {
@@ -325,9 +344,9 @@ func downloadArtist(ctx context.Context, args []string, out io.Writer, ui func(i
 		return nil, fmt.Errorf("nada de %q nas fontes que permitem download", name)
 	}
 	if *zipBy == zipByAlbum {
-		return saveZips(ctx, jobsBy(entries, func(e download.Entry) string { return zipName(e.Album.Artist, albumTitle(e.Album)) }), d, ui(out, d.yes), out)
+		return saveZips(ctx, jobsBy(entries, func(e download.Entry) string { return zipName(e.Album.Artist, albumTitle(e.Album)) }), d, u, out)
 	}
-	return saveZips(ctx, []zipJob{{Name: zipName(name), Entries: entries}}, d, ui(out, d.yes), out)
+	return saveZips(ctx, []zipJob{{Name: zipName(name), Entries: entries}}, d, u, out)
 }
 
 type likedMatch struct {
@@ -429,6 +448,10 @@ func downloadLiked(ctx context.Context, args []string, out io.Writer, ui func(io
 	if err != nil {
 		return nil, err
 	}
+	u := ui(out, d.yes)
+	if err := d.requestAccess(ps, true, u, out); err != nil {
+		return nil, err
+	}
 	l, err := loadData(ctx, &df, needsGenres(*zipBy) || flt.NeedsGenres())
 	if err != nil {
 		return nil, err
@@ -442,7 +465,7 @@ func downloadLiked(ctx context.Context, args []string, out io.Writer, ui func(io
 	if len(tracks) == 0 {
 		return nil, errors.New("nenhuma curtida corresponde aos filtros")
 	}
-	return zipLiked(ctx, ps, tracks, l.Infos, group, *missingOut, d, ui(out, d.yes), out)
+	return zipLiked(ctx, ps, tracks, l.Infos, group, *missingOut, d, u, out)
 }
 
 type grouper func([]likedMatch, map[string]enrich.Info) ([]zipJob, error)
@@ -576,7 +599,7 @@ type downloadResult struct {
 
 func saveZips(ctx context.Context, jobs []zipJob, d downloadFlags, ui playlistUI, out io.Writer) (*downloadResult, error) {
 	res := &downloadResult{Zips: []download.Report{}}
-	single := strings.EqualFold(filepath.Ext(d.out), ".zip")
+	single := d.singleFile()
 	if single && len(jobs) > 1 {
 		return nil, fmt.Errorf("seriam %d ZIPs: em --out informe uma pasta, não um arquivo .zip", len(jobs))
 	}
@@ -629,6 +652,7 @@ func saveZips(ctx context.Context, jobs []zipJob, d downloadFlags, ui playlistUI
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
+			err = explainWriteError(paths[i], err)
 			fmt.Fprintf(out, "Falhou: %s: %v\n", paths[i], err)
 			last = err
 			continue

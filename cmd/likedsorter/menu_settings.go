@@ -57,6 +57,7 @@ func (m *menu) settings() error {
 			{"cred", "Credenciais", "trocar Client ID e Redirect URI"},
 			{"sources", "Fontes de gênero", "Last.fm, Discogs, contato do MusicBrainz"},
 			{"download", "Fontes de download", "Jamendo (o Internet Archive não precisa de chave)"},
+			{"perms", "Permissões de download", "ver ou revogar o que foi liberado"},
 			{"ai", "Inteligência artificial", "provedor, chave e modelo (ai classify / ai rules)"},
 			{"prefs", "Preferências", "padrões: estratégia, tamanho mínimo, divisão, visibilidade..."},
 			{"show", "Ver tudo", "configuração efetiva e credenciais salvas"},
@@ -79,6 +80,8 @@ func (m *menu) settings() error {
 			err = m.editEnv("Fontes de gênero", sourceFields)
 		case "download":
 			err = m.editEnv("Fontes de download", downloadFields)
+		case "perms":
+			err = m.permissionsMenu()
 		case "ai":
 			err = m.editEnv("Inteligência artificial", aiFields)
 		case "prefs":

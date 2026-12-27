@@ -19,7 +19,7 @@ var completionTree = map[string][]string{
 	"apply": {"--by", "--min-size", "--mode", "--public", "--private", "--allow-remove", "--yes", "--dry-run", "--json", "--max-playlists", "--rules", "--split-over", "--split-by"},
 	"auto":  {"--by", "--min-size", "--log-file", "--public"}, "schedule": {"install", "status", "remove"},
 	"playlist": {"list", "add", "search"}, "genre": {"list", "set", "unset", "missing"}, "rules": {"init", "path", "check"}, "suggest": {"--by", "--min-size", "--top", "--min-count", "--emit-rules", "--json"},
-	"download": {"search", "album", "artist", "liked", "--from", "--dir", "--format", "--zip-by", "--album", "--filter-artist", "--filter-genre", "--since", "--out", "--force", "--pick", "--limit", "--yes", "--json"},
+	"download": {"search", "album", "artist", "liked", "permissions", "--from", "--dir", "--format", "--zip-by", "--album", "--filter-artist", "--filter-genre", "--since", "--out", "--force", "--pick", "--limit", "--yes", "--json"},
 	"dedupe":   {"--format", "--out", "--to-playlist"}, "export": {"--liked", "--out"}, "restore": {"--file"},
 	"config": {"show", "get", "set", "unset", "path", "init"}, "cache": {"path", "info", "clear"}, "ai": {"setup", "test", "classify", "rules", "genres"}, "top": {"tracks", "artists", "--range", "--limit", "--to-playlist", "--json"}, "history": {"sync", "stats", "import", "path", "clear"}, "completion": {"powershell", "bash", "zsh"}, "version": nil, "help": nil,
 }

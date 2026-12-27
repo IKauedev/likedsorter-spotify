@@ -296,6 +296,24 @@ Artistas de grandes gravadoras quase nunca estão nas duas primeiras. Para eles 
 | `--missing-out ARQUIVO` | grava a lista das curtidas que nenhuma fonte tem (`liked`) |
 | `--yes` · `--json` | não pergunta · resultado em JSON |
 
+**Permissão.** Antes de acessar os sites, ler sua pasta ou gravar arquivos, o programa pergunta no terminal:
+
+```
+O likedsorter precisa da sua permissão para:
+  - acessar o site archive.org
+  - ler as músicas da pasta D:\Musicas
+  - gravar arquivos ZIP na pasta D:\Zips
+Permitir? (s = só desta vez, t = sempre, n = não) [n]:
+```
+
+Com `t` a resposta fica salva em `<config>/permissions.json` e só um site ou pasta nova volta a perguntar (subpastas já estão incluídas). `--yes` vale como permissão apenas para aquele comando.
+
+```powershell
+likedsorter download permissions                                        # o que está liberado
+likedsorter download permissions allow --dir "D:\Musicas" --out "D:\Zips"  # libera antes (scripts)
+likedsorter download permissions revoke                                 # volta a perguntar
+```
+
 - Cada ZIP tem `Artista/Álbum (Ano)/01 - Título.mp3` e um `LICENCAS.txt` com autor, licença e origem. Licenças Creative Commons exigem citar o autor, e algumas proíbem uso comercial.
 - Uma curtida só casa com um arquivo se artista e título forem iguais e a duração diferir no máximo 10 s (quando conhecida), para não trazer versão ao vivo ou remix no lugar.
 - Uma faixa que falha é listada e não impede as demais. O ZIP só aparece na pasta quando está completo.
@@ -518,7 +536,7 @@ O `setup` sem argumentos pergunta cada valor com o atual entre colchetes (Enter 
 | O quê | Windows | Linux / macOS |
 |---|---|---|
 | Executável (após `install`) | `%LOCALAPPDATA%\Programs\likedsorter\` | `~/.local/bin/` |
-| Config: `.env`, `config.yaml`, `token.json` (0600), `state.json`, `macro_genres.yaml`, `rules.yaml`, `rules.ai.yaml`, `genre_overrides.yaml`, `ai_genres.json`, `plays.json`, `auto.log`, `backups\` | `%APPDATA%\likedsorter\` | `~/.config/likedsorter/` · `~/Library/Application Support/likedsorter/` |
+| Config: `.env`, `config.yaml`, `token.json` (0600), `state.json`, `macro_genres.yaml`, `rules.yaml`, `rules.ai.yaml`, `genre_overrides.yaml`, `ai_genres.json`, `plays.json`, `permissions.json`, `auto.log`, `backups\` | `%APPDATA%\likedsorter\` | `~/.config/likedsorter/` · `~/Library/Application Support/likedsorter/` |
 | Cache: `tracks.json`, `artists.json` | `%LOCALAPPDATA%\likedsorter\` | `~/.cache/likedsorter/` |
 
 Apagar tudo (Windows): `Remove-Item -Recurse "$env:APPDATA\likedsorter", "$env:LOCALAPPDATA\likedsorter"`.
@@ -527,7 +545,7 @@ Apagar tudo (Windows): `Remove-Item -Recurse "$env:APPDATA\likedsorter", "$env:L
 
 - `plan`, `groups`, `stats`, `dedupe` (sem `--to-playlist`), `export`, `doctor` e `playlist list/search` são somente leitura. Escrevem na conta: `apply`, `restore`, `playlist add`, `dedupe --to-playlist` (todos pedem confirmação) e `auto` (só adiciona, nunca remove).
 - **Nunca apaga playlists** (o cliente nem tem esse método). No máximo esvazia e repopula as gerenciadas, só com `--mode=recreate --allow-remove`.
-- `download` não altera nada no Spotify: só grava ZIPs no seu computador.
+- `download` não altera nada no Spotify: pede permissão antes de acessar sites, ler sua pasta ou gravar ZIPs no seu computador.
 - Só altera playlists **suas** com `[managed:likedsorter]` na descrição (ou criadas pela ferramenta e registradas em `state.json`). O casamento grupo → playlist é pelo **nome**: renomear uma gerenciada a torna "órfã" (nunca é alterada) e uma nova seria criada. Playlists com o mesmo nome sem marcador não são tocadas (aviso no plano).
 - **Backup antes de alterar:** as playlists existentes que serão modificadas são salvas em `<config>/backups/<data-hora>/snapshot.json`. Se o backup falhar, nada é alterado.
 - Escritas em lotes de 100. Em falha ambígua (5xx/rede) a playlist é relida antes de continuar, então uma escrita pela metade não duplica faixas. Erros definitivos (ex.: 403) interrompem; rode o mesmo comando para retomar.

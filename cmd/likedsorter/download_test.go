@@ -230,7 +230,7 @@ func TestDownloadRejectsBadInput(t *testing.T) {
 func TestMenuDownload(t *testing.T) {
 	t.Setenv("LIKEDSORTER_CONFIG_DIR", testutil.TempDir(t))
 	root, dest := musicFolder(t), testutil.TempDir(t)
-	in := strings.Join([]string{"b", "1", "local:Djavan/Luz", root, dest, "s", "", "0"}, "\n") + "\n"
+	in := strings.Join([]string{"b", "1", "local:Djavan/Luz", root, dest, "t", "s", "", "0"}, "\n") + "\n"
 	var out bytes.Buffer
 	if err := newMenu(context.Background(), strings.NewReader(in), &out, globals{}).loop(); err != nil {
 		t.Fatal(err)

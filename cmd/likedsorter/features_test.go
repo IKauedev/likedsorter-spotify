@@ -34,7 +34,7 @@ func TestAutoRefusesRemoval(t *testing.T) {
 }
 
 func TestHelpTopicsResolve(t *testing.T) {
-	for _, topic := range []string{"instalar", "segredos", "comecar", "comandos", "playlists", "estrategias", "regras", "automatico", "config", "arquivos", "seguranca", "problemas", "tudo", "topicos"} {
+	for _, topic := range []string{"instalar", "segredos", "comecar", "comandos", "playlists", "baixar", "estrategias", "regras", "automatico", "config", "arquivos", "seguranca", "problemas", "tudo", "topicos"} {
 		var b bytes.Buffer
 		if err := runHelp([]string{topic}, &b); err != nil || b.Len() == 0 {
 			t.Errorf("help %s: err=%v len=%d", topic, err, b.Len())
@@ -46,7 +46,7 @@ func TestHelpTopicsResolve(t *testing.T) {
 }
 
 func TestUsageMentionsNewCommands(t *testing.T) {
-	for _, c := range []string{"start", "doctor", "update", "playlist", "genre", "rules", "auto", "schedule", "completion"} {
+	for _, c := range []string{"start", "doctor", "update", "playlist", "download", "genre", "rules", "auto", "schedule", "completion"} {
 		if !strings.Contains(usage, "  "+c+" ") {
 			t.Errorf("usage não lista %q", c)
 		}

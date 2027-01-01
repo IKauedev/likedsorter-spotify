@@ -124,6 +124,7 @@ func newFake(t *testing.T) (*fakeSpotify, *spotify.Client) {
 
 func yesUI(answer bool) playlistUI {
 	return playlistUI{
+		ask:     func(string) (string, error) { return "s", nil },
 		confirm: func(string) (bool, error) { return answer, nil },
 		choose:  func(string, []string) (int, error) { return 0, nil },
 	}

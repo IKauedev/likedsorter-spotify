@@ -20,6 +20,7 @@ const (
 	EnvLastFMKey   = "LASTFM_API_KEY"
 	EnvContact     = "LIKEDSORTER_CONTACT"
 	EnvDiscogs     = "DISCOGS_TOKEN"
+	EnvJamendo     = "JAMENDO_CLIENT_ID"
 	EnvAIProvider  = "AI_PROVIDER"
 	EnvAIKey       = "AI_API_KEY"
 	EnvAIModel     = "AI_MODEL"
@@ -40,6 +41,7 @@ type Config struct {
 	RedirectURI string
 	LastFMKey   string // opcional (fonte de gênero lastfm)
 	DiscogsKey  string // opcional (fonte de gênero discogs)
+	JamendoID   string
 	AIProvider  string // opcional: anthropic | openai | ollama
 	AIKey       string
 	AIModel     string
@@ -81,6 +83,7 @@ func Load() (Config, error) {
 		LastFMKey:   strings.TrimSpace(os.Getenv(EnvLastFMKey)),
 		Contact:     strings.TrimSpace(os.Getenv(EnvContact)),
 		DiscogsKey:  strings.TrimSpace(os.Getenv(EnvDiscogs)),
+		JamendoID:   strings.TrimSpace(os.Getenv(EnvJamendo)),
 		AIProvider:  strings.ToLower(strings.TrimSpace(os.Getenv(EnvAIProvider))),
 		AIKey:       strings.TrimSpace(os.Getenv(EnvAIKey)),
 		AIModel:     strings.TrimSpace(os.Getenv(EnvAIModel)),

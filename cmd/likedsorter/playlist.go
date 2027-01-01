@@ -56,6 +56,7 @@ type playlistUI struct {
 	// choose mostra opções 1..n e devolve o índice 0-based, ou -1 para pular.
 	choose  func(prompt string, labels []string) (int, error)
 	confirm func(question string) (bool, error)
+	ask     func(question string) (string, error)
 }
 
 type addOptions struct {
@@ -300,6 +301,13 @@ func terminalUI(out io.Writer, yes bool) playlistUI {
 		return strings.TrimSpace(s), nil
 	}
 	return playlistUI{
+		ask: func(q string) (string, error) {
+			if !isTerminal(os.Stdin) {
+				return "", errPermissionNeeded
+			}
+			fmt.Fprintf(out, "%s: ", q)
+			return line()
+		},
 		choose: func(prompt string, labels []string) (int, error) {
 			fmt.Fprintln(out, prompt)
 			for i, l := range labels {
